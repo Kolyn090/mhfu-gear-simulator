@@ -21,7 +21,8 @@ const get_valid_armors = (required_skills) => {
             return required_skills.some(required_skill => {
                 return skill_point["name"] === required_skill["skill-point"] && 
                     ((skill_point["points"] > 0 && required_skill["points"] > 0) ||
-                    (skill_point["points"] < 0 && required_skill["points"] < 0));
+                    (skill_point["points"] < 0 && required_skill["points"] < 0)) || 
+                    "Torso Inc" === skill_point["name"];
             });
         });
     });
@@ -91,9 +92,14 @@ const get_required_skills = (required_skill_names) => {
  */
 const discard_outclassed_armors = (valid_armors, required_skills) => {
     return valid_armors.filter(curr => {
+        // we need to include the armor with the skill Torso Inc, even if it is outclassed
+        if (curr["skill-points"].some(skill_point => skill_point["name"] === "Torso Inc")) {
+            return true;
+        }
+
         const result = !valid_armors.some(competitor => {
             // Don't compare itself
-            if (curr["id"] === competitor["id"]) return false;
+            if (curr["name"] === competitor["name"]) return false;
             if (curr["part"] !== competitor["part"]) return false;
             // Check if the competitor will 'win'
             return required_skills.every(required_skill => {
@@ -108,7 +114,7 @@ const discard_outclassed_armors = (valid_armors, required_skills) => {
                 return required_skill["points"] > 0 ? 
                     curr_point_for_skill <= competitor_point_for_skill : 
                     curr_point_for_skill > competitor_point_for_skill;
-            }) && curr["slots"] <= competitor["slots"];
+            }) && curr["slots"] <= competitor["slots"] ;
         });
         // if (!result) {
         //     console.log(curr["name"]);
@@ -134,6 +140,12 @@ const discard_outclassed_armors = (valid_armors, required_skills) => {
  */
 const discard_outclassed_decorated_armors = (decorated_armors, required_skills) => {
     return decorated_armors.filter(curr => {
+
+        // we need to include the armor with the skill Torso Inc, even if it is outclassed
+        if (curr["skill-points"].some(skill_point => skill_point["name"] === "Torso Inc")) {
+            return true;
+        }
+
         const result = !decorated_armors.some(competitor => {
             if (curr["id"] === competitor["id"]) return false;
             if (curr["equipment"]["part"] !== competitor["equipment"]["part"]) return false;
