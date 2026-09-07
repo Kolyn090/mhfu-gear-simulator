@@ -296,6 +296,9 @@ const print_result_base = (helmet, plate, gauntlet, waist, legging) => {
         gauntlet["equipment"]["name"] + ", ",
         waist["equipment"]["name"] + ", ",
         legging["equipment"]["name"]);
+    
+    console.log("Total Defense: ", helmet["equipment"]["defense"] + plate["equipment"]["defense"] + gauntlet["equipment"]["defense"] + waist["equipment"]["defense"] + legging["equipment"]["defense"]);
+
     console.log("\n helmet: \t", helmet["decorations"]["name"], "\n",
         "plate: \t", plate["decorations"]["name"], "\n",
         "gauntlet: \t", gauntlet["decorations"]["name"], "\n",
