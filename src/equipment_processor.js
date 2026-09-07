@@ -57,6 +57,12 @@ const categorize_decorated_equipments = (decorated_equipments) => {
     for (let i = 0; i < decorated_equipments.length; i++) {
         result[decorated_equipments[i]["equipment"]["part"]].push(decorated_equipments[i]);
     }
+    
+    //order result's list by defence highest to lowest to start building from the strongest pieces
+    for (const part in result) {
+        result[part].sort((a, b) => b["equipment"]["defense"] - a["equipment"]["defense"]);
+    }
+
     return result;
 };
 

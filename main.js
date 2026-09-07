@@ -81,12 +81,15 @@ const print_result = (helmet, plate, gauntlet, waist, legging, weapon) => {
         }
         return result;
     };
-    
-    console.log(helmet["equipment"]["name"] + ", ", 
-                plate["equipment"]["name"] + ", ", 
-                gauntlet["equipment"]["name"] + ", ", 
-                waist["equipment"]["name"] + ", ", 
-                legging["equipment"]["name"]);
+
+    console.log(helmet["equipment"]["name"] + ", ",
+        plate["equipment"]["name"] + ", ",
+        gauntlet["equipment"]["name"] + ", ",
+        waist["equipment"]["name"] + ", ",
+        legging["equipment"]["name"]);
+
+    console.log("Total Defense: ", helmet["equipment"]["defense"] + plate["equipment"]["defense"] + gauntlet["equipment"]["defense"] + waist["equipment"]["defense"] + legging["equipment"]["defense"]);
+
     console.log("\n helmet: \t", helmet["decorations"]["name"], "\n",
                 "plate: \t", plate["decorations"]["name"], "\n",
                 "gauntlet: \t", gauntlet["decorations"]["name"], "\n",

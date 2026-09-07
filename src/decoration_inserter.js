@@ -145,7 +145,8 @@ const make_decorated_equipment = (equipment, used_decorations) => {
         "equipment": {
             "name": equipment["name"],
             "id": equipment["id"],
-            "part": equipment["part"]
+            "part": equipment["part"],
+            "defense": equipment["defense"]
         },
         "decorations": {
             "id": used_decorations.map(dec => dec["id"]),
