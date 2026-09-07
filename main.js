@@ -7,6 +7,30 @@ const discard_outclassed_decorated_armors = getter.discard_outclassed_decorated_
 const insert_decorations = require('./src/decoration_inserter').insert_decorations;
 const categorize_decorated_equipments = require('./src/equipment_processor').categorize_decorated_equipments;
 
+const TORSO_INC = "Torso Inc";
+
+/**
+ * Count how many "Torso Inc" a piece of gear grants.
+ *
+ * @param {DecoratedEquipment} gear The gear to inspect
+ * @returns {int} The amount of "Torso Inc" granted
+ */
+const count_torso_inc = (gear) => {
+    return gear["skill-points"].filter(sp => sp["name"] === TORSO_INC)
+        .reduce((sum, sp) => sum + sp["points"], 0);
+};
+
+/**
+ * The factor the torso (plate) skill points are multiplied by. Each piece
+ * granting "Torso Inc" adds one extra copy of the torso's skill points.
+ *
+ * @param {DecoratedEquipment[]} gear The non-torso pieces of the set
+ * @returns {int} The multiplier to apply to the torso's skill points
+ */
+const get_plate_multiplier = (gear) => {
+    return 1 + gear.reduce((sum, g) => sum + count_torso_inc(g), 0);
+};
+
 /**
  * Get all necessary structured data to perform gear simulation.
  * 
@@ -19,10 +43,10 @@ const get_data = (skill_names, armor_filter, weapon_slots) => {
     const required_skills = get_required_skills(skill_names);
     const valid_armors = armor_filter(get_valid_armors(required_skills));
     const valid_decorations = get_valid_decorations(required_skills);
-    const optimal_armors = discard_outclassed_armors(valid_armors, required_skills);
-    const decorated_armors = optimal_armors.map(armor => insert_decorations(armor, valid_decorations))
-                                            .flat()
-                                            .map((a, i) => { a["id"] = i; return a; });
+    //const optimal_armors = discard_outclassed_armors(valid_armors, required_skills);
+    const decorated_armors = valid_armors.map(armor => insert_decorations(armor, valid_decorations))
+        .flat()
+        .map((a, i) => { a["id"] = i; return a; });
     const weapon = {
         "id": -1,
         "name": "Weapon",
@@ -30,14 +54,14 @@ const get_data = (skill_names, armor_filter, weapon_slots) => {
         "skill-points": []
     };
     const decorated_weapon = insert_decorations(weapon, valid_decorations);
-    const optimal_decorated_armors = discard_outclassed_decorated_armors(decorated_armors, required_skills);
-    const parts = categorize_decorated_equipments(optimal_decorated_armors);
+    //const optimal_decorated_armors = discard_outclassed_decorated_armors(decorated_armors, required_skills);
+    const parts = categorize_decorated_equipments(decorated_armors);
     const result = [];
     result.push(required_skills);
     result.push(decorated_weapon);
     result.push(parts);
 
-    print_decorated_armors_to_output(optimal_decorated_armors);
+    print_decorated_armors_to_output(decorated_armors);
 
     return result;
 };
@@ -48,7 +72,7 @@ const get_data = (skill_names, armor_filter, weapon_slots) => {
  * @param {DecoratedEquipment[]} dec_armors A list of decorated armors;
  */
 const print_decorated_armors_to_output = (dec_armors) => {
-    require('fs').writeFileSync('./output.json', JSON.stringify(dec_armors.map(a=>{
+    require('fs').writeFileSync('./output.json', JSON.stringify(dec_armors.map(a => {
         return {
             "armor": a["equipment"]["name"],
             "part": a["equipment"]["part"],
@@ -68,33 +92,41 @@ const print_decorated_armors_to_output = (dec_armors) => {
  * @param {Equipment} weapon The weapon
  */
 const print_result = (helmet, plate, gauntlet, waist, legging, weapon) => {
-    const get_total_points = (gear) => {
+    const get_total_points = (gear, plate) => {
         const result = {};
+        const multiplier = get_plate_multiplier(gear);
         for (let i = 0; i < gear.length; i++) {
             const skill_points = gear[i]["skill-points"];
             skill_points.map(skill_point => {
                 if (result[skill_point["name"]] !== undefined)
                     result[skill_point["name"]] += skill_point["points"];
-                else 
-                result[skill_point["name"]] = skill_point["points"];
+                else
+                    result[skill_point["name"]] = skill_point["points"];
             });
         }
+        plate["skill-points"].map(skill_point => {
+            const points = skill_point["points"] * multiplier;
+            if (result[skill_point["name"]] !== undefined)
+                result[skill_point["name"]] += points;
+            else
+                result[skill_point["name"]] = points;
+        });
         return result;
     };
-    
-    console.log(helmet["equipment"]["name"] + ", ", 
-                plate["equipment"]["name"] + ", ", 
-                gauntlet["equipment"]["name"] + ", ", 
-                waist["equipment"]["name"] + ", ", 
-                legging["equipment"]["name"]);
-    console.log("\n helmet: \t", helmet["decorations"]["name"], "\n",
-                "plate: \t", plate["decorations"]["name"], "\n",
-                "gauntlet: \t", gauntlet["decorations"]["name"], "\n",
-                "waist: \t", waist["decorations"]["name"], "\n",
-                "legging: \t", legging["decorations"]["name"], "\n",
-                "weapon: \t", weapon["decorations"]["name"], "\n");
 
-    console.log(get_total_points([helmet, plate, gauntlet, waist, legging, weapon]));
+    console.log(helmet["equipment"]["name"] + ", ",
+        plate["equipment"]["name"] + ", ",
+        gauntlet["equipment"]["name"] + ", ",
+        waist["equipment"]["name"] + ", ",
+        legging["equipment"]["name"]);
+    console.log("\n helmet: \t", helmet["decorations"]["name"], "\n",
+        "plate: \t", plate["decorations"]["name"], "\n",
+        "gauntlet: \t", gauntlet["decorations"]["name"], "\n",
+        "waist: \t", waist["decorations"]["name"], "\n",
+        "legging: \t", legging["decorations"]["name"], "\n",
+        "weapon: \t", weapon["decorations"]["name"], "\n");
+
+    console.log(get_total_points([helmet ,gauntlet, waist, legging, weapon], plate));
 };
 
 /**
@@ -115,7 +147,7 @@ const brute_force = (skill_names, armor_filter, weapon_slots) => {
         required_skills.map(required_skill => {
             temp[required_skill["skill-point"]] = required_skill["points"];
         });
-    
+
         for (let i = 0; i < gear.length; i++) {
             const skill_points = gear[i]["skill-points"];
             skill_points.map(skill_point => {
@@ -132,7 +164,7 @@ const brute_force = (skill_names, armor_filter, weapon_slots) => {
                 for (waist of parts["waist"]) {
                     for (legging of parts["legging"]) {
                         for (m_weapon of decorated_weapon) {
-                            if (is_gear_satisfy_requirement([helmet, plate, gauntlet, waist, legging, m_weapon], 
+                            if (is_gear_satisfy_requirement([helmet, plate, gauntlet, waist, legging, m_weapon],
                                 required_skills)) {
                                 print_result(helmet, plate, gauntlet, waist, legging, m_weapon);
                                 return;
@@ -158,16 +190,17 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
     const decorated_weapon = data[1];
     const parts = data[2];
 
-    const get_skill_points_so_far = (prev, armor, required_skills) => {
+    const get_skill_points_so_far = (prev, armor, required_skills, multiplier) => {
         const result = {};
         Object.assign(result, prev);
         armor["skill-points"].map(skill_point => {
             if (required_skills.find(required_skill => required_skill["skill-point"] === skill_point["name"])) {
+                const points = skill_point["points"] * multiplier;
                 if (result[skill_point["name"]] !== undefined) {
-                    result[skill_point["name"]] += skill_point["points"];
+                    result[skill_point["name"]] += points;
                 }
                 else {
-                    result[skill_point["name"]] = skill_point["points"];
+                    result[skill_point["name"]] = points;
                 }
             }
         });
@@ -190,22 +223,39 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
             });
         });
     };
-
+    // The torso is iterated last so its skill points can be scaled by the
+    // "Torso Inc" count of every other piece, which is only known by then.
     for (helmet of parts["helmet"]) {
-        const so_far0 = get_skill_points_so_far({}, helmet, required_skills);
-        for (plate of parts["plate"]) {
-            const so_far1 = get_skill_points_so_far(so_far0, plate, required_skills);
-            for (gauntlet of parts["gauntlet"]) {
-                const so_far2 = get_skill_points_so_far(so_far1, gauntlet, required_skills);
-                for (waist of parts["waist"]) {
-                    const so_far3 = get_skill_points_so_far(so_far2, waist, required_skills);
-                    for (legging of parts["legging"]) {
-                        const so_far4 = get_skill_points_so_far(so_far3, legging, required_skills);
-                        for (m_weapon of decorated_weapon) {
-                            const so_far5 = get_skill_points_so_far(so_far4, m_weapon, required_skills);
-                            if (is_gear_satisfy_requirement(so_far5, required_skills)) {
-                                print_result(helmet, plate, gauntlet, waist, legging, m_weapon);
+        const so_far0 = get_skill_points_so_far({}, helmet, required_skills,1);
+        const torso_inc0 = count_torso_inc(helmet);
+        for (gauntlet of parts["gauntlet"]) {
+            const so_far1 = get_skill_points_so_far(so_far0, gauntlet, required_skills,1);
+            const torso_inc1 = torso_inc0 + count_torso_inc(gauntlet);
+            for (waist of parts["waist"]) {
+                const so_far2 = get_skill_points_so_far(so_far1, waist, required_skills,1);
+                const torso_inc2 = torso_inc1 + count_torso_inc(waist);
+                for (legging of parts["legging"]) {
+                    const so_far3 = get_skill_points_so_far(so_far2, legging, required_skills,1);
+                    const torso_inc3 = torso_inc2 + count_torso_inc(legging);
+                    if (decorated_weapon.length === 0) {
+                        const torso_multiplier = 1 + torso_inc3;
+                        for (plate of parts["plate"]) {
+                            const so_far4 = get_skill_points_so_far(so_far3, plate, required_skills, torso_multiplier);
+                            if (is_gear_satisfy_requirement(so_far4, required_skills)) {
+                                print_result_base(helmet, plate, gauntlet, waist, legging);
                                 return;
+                            }
+                        }
+                    } else {
+                        for (m_weapon of decorated_weapon) {
+                            const so_far4 = get_skill_points_so_far(so_far3, m_weapon, required_skills,1);
+                            const torso_multiplier = 1 + torso_inc3;
+                            for (plate of parts["plate"]) {
+                                const so_far5 = get_skill_points_so_far(so_far4, plate, required_skills, torso_multiplier);
+                                if (is_gear_satisfy_requirement(so_far5, required_skills)) {
+                                    print_result(helmet, plate, gauntlet, waist, legging, m_weapon);
+                                    return;
+                                }
                             }
                         }
                     }
@@ -215,8 +265,45 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
     }
 };
 
-const skill_names = ["Defense -40", "Sharpening Skl Inc", "Flute Expert"];
-const filter = (armor) => armor.filter(a=>a["hunter-type"] !== "G").filter(a=>a["rare"]>=5);
+const print_result_base = (helmet, plate, gauntlet, waist, legging) => {
+    const get_total_points = (gear, torso) => {
+        const result = {};
+        const multiplier = get_plate_multiplier(gear);
+        for (let i = 0; i < gear.length; i++) {
+            const skill_points = gear[i]["skill-points"];
+            skill_points.map(skill_point => {
+                if (result[skill_point["name"]] !== undefined)
+                    result[skill_point["name"]] += skill_point["points"];
+                else
+                    result[skill_point["name"]] = skill_point["points"];
+            });
+        }
+        torso["skill-points"].map(skill_point => {
+            const points = skill_point["points"] * multiplier;
+            if (result[skill_point["name"]] !== undefined)
+                result[skill_point["name"]] += points;
+            else
+                result[skill_point["name"]] = points;
+        });
+        return result;
+    };
+
+    console.log(helmet["equipment"]["name"] + ", ",
+        plate["equipment"]["name"] + ", ",
+        gauntlet["equipment"]["name"] + ", ",
+        waist["equipment"]["name"] + ", ",
+        legging["equipment"]["name"]);
+    console.log("\n helmet: \t", helmet["decorations"]["name"], "\n",
+        "plate: \t", plate["decorations"]["name"], "\n",
+        "gauntlet: \t", gauntlet["decorations"]["name"], "\n",
+        "waist: \t", waist["decorations"]["name"], "\n",
+        "legging: \t", legging["decorations"]["name"], "\n");
+
+    console.log(get_total_points([helmet, gauntlet, waist, legging], plate));
+};
+
+const skill_names = ["Good Luck","Gunnery King","Divine Protection"];
+const filter = (armor) => armor.filter(a => (a["hunter-type"] == "B" || a["hunter-type"] == "BG")).filter(a => a["rare"] <= 5);
 const weapon_slots = 1;
 
 // console.time("Brute Force");
