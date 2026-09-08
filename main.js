@@ -56,6 +56,7 @@ const get_data = (skill_names, armor_filter, weapon_slots) => {
     const decorated_weapon = insert_decorations(weapon, valid_decorations);
     //const optimal_decorated_armors = discard_outclassed_decorated_armors(decorated_armors, required_skills);
     const parts = categorize_decorated_equipments(decorated_armors);
+    //TODO : setting the priority on Torso Inc, adding it into the last list of armors with decorations, create the filter in case no armor has deco to print it on the results 
     const result = [];
     result.push(required_skills);
     result.push(decorated_weapon);
@@ -228,6 +229,8 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
     };
     // The torso is iterated last so its skill points can be scaled by the
     // "Torso Inc" count of every other piece, which is only known by then.
+    // every piece of armor that is not plate can have the torso up skill,
+    // which affects the torso multiplier for the plate piece.
     for (helmet of parts["helmet"]) {
         const so_far0 = get_skill_points_so_far({}, helmet, required_skills,1);
         const torso_inc0 = count_torso_inc(helmet);
@@ -240,6 +243,7 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
                 for (legging of parts["legging"]) {
                     const so_far3 = get_skill_points_so_far(so_far2, legging, required_skills,1);
                     const torso_inc3 = torso_inc2 + count_torso_inc(legging);
+                    // If there are no decorated weapons, we only need to consider the torso multiplier for the plate piece.
                     if (decorated_weapon.length === 0) {
                         const torso_multiplier = 1 + torso_inc3;
                         for (plate of parts["plate"]) {
