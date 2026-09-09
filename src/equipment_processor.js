@@ -57,16 +57,38 @@ const categorize_decorated_equipments = (decorated_equipments) => {
     for (let i = 0; i < decorated_equipments.length; i++) {
         result[decorated_equipments[i]["equipment"]["part"]].push(decorated_equipments[i]);
     }
-    
-    //order result's list by defence highest to lowest to start building from the strongest pieces
-    for (const part in result) {
-        result[part].sort((a, b) => b["equipment"]["defense"] - a["equipment"]["defense"]);
-    }
+    return result;
+};
 
+/**
+ * Order Torso Up armors bd-object To decorated-like object
+ * 
+ * @param {Equipment[]} torso_up_armors A list of torso up armors
+ * @returns {Equipment[]} A list of ordder by defence highest to lowest torso up armors
+ * */
+const create_torso_up_optimized_list = (torso_up_armors) => {
+    //adding most valuable torso up armors first
+    torso_up_armors.sort((a, b) => b["defense"] - a["defense"]);
+    //create objet like decorated equipment for each torso up armor
+    const result = [];
+    torso_up_armors.forEach(equip => {
+        result.push({
+            "skill-points": equip["skill-points"],
+            "equipment": {
+                "name": equip["name"],
+                "id": equip["id"],
+                "part": equip["part"],
+                "defense": equip["defense"]
+            },
+            "decorations": {
+            }
+        });
+    });
     return result;
 };
 
 module.exports = {
     determine_skill_points_of: determine_skill_points_of,
     categorize_decorated_equipments: categorize_decorated_equipments,
+    create_torso_up_optimized_list : create_torso_up_optimized_list,
 };
