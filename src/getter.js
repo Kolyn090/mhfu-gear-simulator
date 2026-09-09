@@ -22,8 +22,7 @@ const get_valid_armors = (required_skills) => {
             return required_skills.some(required_skill => {
                 return skill_point["name"] === required_skill["skill-point"] && 
                     ((skill_point["points"] > 0 && required_skill["points"] > 0) ||
-                    (skill_point["points"] < 0 && required_skill["points"] < 0)) || 
-                    TORSO_INC === skill_point["name"];
+                    (skill_point["points"] < 0 && required_skill["points"] < 0));
             });
         });
     });
@@ -93,11 +92,6 @@ const get_required_skills = (required_skill_names) => {
  */
 const discard_outclassed_armors = (valid_armors, required_skills) => {
     return valid_armors.filter(curr => {
-        // we need to include the armor with the skill Torso Inc, even if it is outclassed
-        if (curr["skill-points"].some(skill_point => skill_point["name"] === TORSO_INC)) {
-           // console.log(curr["name"], "has Torso Inc skill point, automatically included");
-            return true;
-        }
 
         const result = !valid_armors.some(competitor => {
             // Don't compare itself
@@ -143,11 +137,6 @@ const discard_outclassed_armors = (valid_armors, required_skills) => {
 const discard_outclassed_decorated_armors = (decorated_armors, required_skills) => {
     return decorated_armors.filter(curr => {
 
-        // we need to include the armor with the skill Torso Inc, even if it is outclassed
-        if (curr["skill-points"].some(skill_point => skill_point["name"] === TORSO_INC)) {
-            return true;
-        }
-
         const result = !decorated_armors.some(competitor => {
             if (curr["id"] === competitor["id"]) return false;
             if (curr["equipment"]["part"] !== competitor["equipment"]["part"]) return false;
@@ -177,10 +166,28 @@ const discard_outclassed_decorated_armors = (decorated_armors, required_skills) 
     });
 };
 
+/**
+ * Perform a search in the entire armor database. Find
+ * armor parts with Torso Up skill point.
+ * Torso Up works like a multiplier for the plate's skill points.
+ * es. 2 points in Gunnery into plate, then with 1 piece of 'Torso Up' would result in 4 points (2x2). 
+ * es2. -3 points in Gunnery into plate, then with 2 pieces of 'Torso Up' would result in -9 points (-3x3).
+ * 
+ * @return {Equipment[]} A list of armors with valid skills points
+ */
+const get_torso_up_armors = () => {
+    return db.ARMORS.filter(a => {
+        return a["skill-points"].some(skill_point => {
+                return TORSO_INC === skill_point["name"];
+        });
+    });
+};
+
 module.exports = {
     get_valid_armors: get_valid_armors,
     get_valid_decorations: get_valid_decorations,
     get_required_skills: get_required_skills,
     discard_outclassed_armors: discard_outclassed_armors,
-    discard_outclassed_decorated_armors: discard_outclassed_decorated_armors
+    discard_outclassed_decorated_armors: discard_outclassed_decorated_armors,
+    get_torso_up_armors: get_torso_up_armors
 };
