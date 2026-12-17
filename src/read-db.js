@@ -9,15 +9,15 @@ const get_parsed_contents = (path) => {
 }
 
 const get_armors = () => {
-    return get_parsed_contents("/armors");
+    return get_parsed_contents("/Armors/armors");
 }
 
 const get_decorations = () => {
-    return get_parsed_contents("/decorations");
+    return get_parsed_contents("/Armors/decorations");
 }
 
 const get_skills = () => {
-    return get_parsed_contents("/skills");
+    return get_parsed_contents("/Gameplay/skills");
 }
 
 module.exports = {

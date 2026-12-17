@@ -57,7 +57,7 @@ const get_valid_decorations = (required_skills) => {
     // all possible ways to make the same decoration)
     for (let i = 0; i < decorations.length; i++) {
         if (set.find(x => x["name"] === decorations[i]["name"])) continue;
-        set.push(decorations[i]);
+        set.push({ ...decorations[i], "id": set.length });
     }
 
     return set;

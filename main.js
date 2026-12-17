@@ -403,7 +403,7 @@ const get_torso_up_data = (skill_names, armor_filter, weapon_slots) => {
 
     const torso_up_armors = armor_filter(get_torso_up_armors());
     const torso_up_parts = create_torso_up_optimized_list(torso_up_armors);
-    const decorated_armors_plus_torso_up = torso_up_parts.concat(decorated_armors).map((a, i) => { a["id"] = i; a["equipment"]["id"] = i; return a; });
+    const decorated_armors_plus_torso_up = torso_up_parts.concat(decorated_armors);
 
     const parts = categorize_decorated_equipments(decorated_armors_plus_torso_up);
     //TODO : setting the priority on Torso Inc, adding it into the last list of armors with decorations, create the filter in case no armor has deco to print it on the results 
