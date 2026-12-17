@@ -88,7 +88,9 @@ it('does not contain duplicate from the decorated armor list', () => {
     for (let i = 0; i < decorated_armors.length; i++) {
         for (let j = 0; j < decorated_armors.length; j++) {
             if (i === j) continue;
-            const is_armor_id_same = decorated_armors[i]["equipment"]["id"] === decorated_armors[j]["equipment"]["id"];
+            const is_armor_id_same =
+                decorated_armors[i]["equipment"]["armor-id"] === decorated_armors[j]["equipment"]["armor-id"] &&
+                decorated_armors[i]["equipment"]["forge-id"] === decorated_armors[j]["equipment"]["forge-id"];
             const are_decoration_ids_same = is_array_equal(decorated_armors[i]["decorations"]["id"], 
                                                                     decorated_armors[j]["decorations"]["id"]);
             const is_the_same = is_armor_id_same && are_decoration_ids_same;

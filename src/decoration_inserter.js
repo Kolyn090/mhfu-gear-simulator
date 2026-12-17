@@ -145,6 +145,8 @@ const make_decorated_equipment = (equipment, used_decorations) => {
         "equipment": {
             "name": equipment["name"],
             "id": equipment["id"],
+            "armor-id": equipment["armor-id"],
+            "forge-id": equipment["forge-id"],
             "part": equipment["part"],
             "defense": equipment["defense"]
         },
