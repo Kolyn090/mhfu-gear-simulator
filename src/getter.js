@@ -1,5 +1,6 @@
 const db = require("./read-db");
 
+const TORSO_INC = "Torso Inc";
 /**
  * Perform a search in the entire armor database. Find
  * armor parts with relevant skill points. An armor is
@@ -56,7 +57,7 @@ const get_valid_decorations = (required_skills) => {
     // all possible ways to make the same decoration)
     for (let i = 0; i < decorations.length; i++) {
         if (set.find(x => x["name"] === decorations[i]["name"])) continue;
-        set.push(decorations[i]);
+        set.push({ ...decorations[i], "id": set.length });
     }
 
     return set;
@@ -91,23 +92,24 @@ const get_required_skills = (required_skill_names) => {
  */
 const discard_outclassed_armors = (valid_armors, required_skills) => {
     return valid_armors.filter(curr => {
+
         const result = !valid_armors.some(competitor => {
             // Don't compare itself
-            if (curr["id"] === competitor["id"]) return false;
+            if (curr["name"] === competitor["name"]) return false;
             if (curr["part"] !== competitor["part"]) return false;
+
             // Check if the competitor will 'win'
             return required_skills.every(required_skill => {
-                // 
                 const curr_skill_point = curr["skill-points"]
                     .find(skill_point => skill_point["name"] === required_skill["skill-point"]);
                 const curr_point_for_skill = curr_skill_point ? curr_skill_point["points"] : 0;
                 const competitor_skill_point = competitor["skill-points"]
                     .find(skill_point => skill_point["name"] === required_skill["skill-point"]);
                 const competitor_point_for_skill = competitor_skill_point ? competitor_skill_point["points"] : 0;
-                
-                return required_skill["points"] > 0 ? 
+                var result = required_skill["points"] > 0 ? 
                     curr_point_for_skill <= competitor_point_for_skill : 
                     curr_point_for_skill > competitor_point_for_skill;
+                return result;
             }) && curr["slots"] <= competitor["slots"];
         });
         // if (!result) {
@@ -134,6 +136,7 @@ const discard_outclassed_armors = (valid_armors, required_skills) => {
  */
 const discard_outclassed_decorated_armors = (decorated_armors, required_skills) => {
     return decorated_armors.filter(curr => {
+
         const result = !decorated_armors.some(competitor => {
             if (curr["id"] === competitor["id"]) return false;
             if (curr["equipment"]["part"] !== competitor["equipment"]["part"]) return false;
@@ -163,10 +166,28 @@ const discard_outclassed_decorated_armors = (decorated_armors, required_skills) 
     });
 };
 
+/**
+ * Perform a search in the entire armor database. Find
+ * armor parts with Torso Up skill point.
+ * Torso Up works like a multiplier for the plate's skill points.
+ * es. 2 points in Gunnery into plate, then with 1 piece of 'Torso Up' would result in 4 points (2x2). 
+ * es2. -3 points in Gunnery into plate, then with 2 pieces of 'Torso Up' would result in -9 points (-3x3).
+ * 
+ * @return {Equipment[]} A list of armors with valid skills points
+ */
+const get_torso_up_armors = () => {
+    return db.ARMORS.filter(a => {
+        return a["skill-points"].some(skill_point => {
+                return TORSO_INC === skill_point["name"];
+        });
+    });
+};
+
 module.exports = {
     get_valid_armors: get_valid_armors,
     get_valid_decorations: get_valid_decorations,
     get_required_skills: get_required_skills,
     discard_outclassed_armors: discard_outclassed_armors,
-    discard_outclassed_decorated_armors: discard_outclassed_decorated_armors
+    discard_outclassed_decorated_armors: discard_outclassed_decorated_armors,
+    get_torso_up_armors: get_torso_up_armors
 };
