@@ -5,5 +5,8 @@
   "scripts": {
     "test": "jest",
     "clean-cache": "jest --clearCache"
+  },
+  "dependencies": {
+    "pdfkit": "^0.21.0"
   }
 }
