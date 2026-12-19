@@ -148,7 +148,10 @@ const discard_outclassed_decorated_armors = (decorated_armors, required_skills) 
                 const competitor_skill_point = competitor["skill-points"]
                     .find(skill_point => skill_point["name"] === required_skill["skill-point"]);
                 const competitor_point_for_skill = competitor_skill_point ? competitor_skill_point["points"] : 0;
-                if (curr["equipment"]["id"] === competitor["equipment"]["id"]) {
+                if (
+                    curr["equipment"]["armor-id"] === competitor["equipment"]["armor-id"] &&
+                    curr["equipment"]["forge-id"] === competitor["equipment"]["forge-id"]
+                ) {
                     return required_skill["points"] > 0 ? 
                         curr_point_for_skill <= competitor_point_for_skill : 
                         curr_point_for_skill >= competitor_point_for_skill;

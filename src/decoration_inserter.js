@@ -23,6 +23,9 @@
  */
 const insert_decorations = (equipment, possible_decorations) => {
     const slots = equipment["slots"];
+    if (slots === 0) {
+        return [make_decorated_equipment(equipment, [])];
+    }
     const result = [];
     let curr_slots = slots;
 

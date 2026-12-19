@@ -76,7 +76,8 @@ const create_torso_up_optimized_list = (torso_up_armors) => {
             "skill-points": equip["skill-points"],
             "equipment": {
                 "name": equip["name"],
-                "id": equip["id"],
+                "armor-id": equip["armor-id"],
+                "forge-id": equip["forge-id"],
                 "part": equip["part"],
                 "defense": equip["defense"]
             },
