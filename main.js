@@ -426,6 +426,37 @@ const get_torso_up_data = (skill_names, armor_filter, weapon_slots) => {
     const decorated_armors_plus_torso_up = torso_up_parts.concat(decorated_armors);
 
     const parts = categorize_decorated_equipments(decorated_armors_plus_torso_up);
+
+    const count_combinations = () =>
+        Object.values(parts).reduce(
+            (total, armors) => total * armors.length, 1
+        ) * Math.max(1, decorated_weapon.length);
+
+    const before = count_combinations();
+
+    for (const part of Object.keys(parts)) {
+        const original_count = parts[part].length;
+
+        parts[part] = getter.discard_dominated_armors(
+            parts[part], required_skills
+        );
+
+        console.log(
+            `${part}: ${original_count} -> ${parts[part].length}`
+        );
+    }
+
+    const after = count_combinations();
+
+    console.log("Before optimization:", before.toLocaleString("en-US"));
+    console.log("After optimization:", after.toLocaleString("en-US"));
+    console.log(
+        "Reduction:",
+        before > 0
+            ? ((1 - after / before) * 100).toFixed(4) + "%"
+            : "N/A"
+    );
+
     //TODO : setting the priority on Torso Inc, adding it into the last list of armors with decorations, create the filter in case no armor has deco to print it on the results 
     const result = [];
     result.push(required_skills);

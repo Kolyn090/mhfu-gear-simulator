@@ -186,11 +186,57 @@ const get_torso_up_armors = () => {
     });
 };
 
+const discard_dominated_armors = (armors, required_skills) => {
+    const get_points = (armor, name) => {
+        return armor["skill-points"]
+            .filter(sp => sp["name"] === name)
+            .reduce((sum, sp) => sum + sp["points"], 0);
+    };
+
+    const candidates = armors.map(armor => ({
+        armor,
+        torso_inc: get_points(armor, "Torso Inc"),
+        defense: armor["equipment"]["defense"],
+        points: required_skills.map(skill =>
+            get_points(armor, skill["skill-point"]) *
+            (skill["points"] > 0 ? 1 : -1)
+        )
+    }));
+
+    return candidates.filter((curr, i) => {
+        return !candidates.some((other, j) => {
+            if (i === j) return false;
+
+            if (curr.armor["equipment"]["part"] !==
+                other.armor["equipment"]["part"]) return false;
+
+            if (curr.torso_inc !== other.torso_inc) return false;
+
+            if (other.defense < curr.defense) return false;
+
+            const dominates = other.points.every(
+                (points, k) => points >= curr.points[k]
+            );
+
+            if (!dominates) return false;
+
+            const strictly_better =
+                other.defense > curr.defense ||
+                other.points.some(
+                    (points, k) => points > curr.points[k]
+                );
+
+            return strictly_better || j < i;
+        });
+    }).map(candidate => candidate.armor);
+};
+
 module.exports = {
     get_valid_armors: get_valid_armors,
     get_valid_decorations: get_valid_decorations,
     get_required_skills: get_required_skills,
     discard_outclassed_armors: discard_outclassed_armors,
     discard_outclassed_decorated_armors: discard_outclassed_decorated_armors,
-    get_torso_up_armors: get_torso_up_armors
+    get_torso_up_armors: get_torso_up_armors,
+    discard_dominated_armors: discard_dominated_armors
 };
