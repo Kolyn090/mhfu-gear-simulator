@@ -149,6 +149,16 @@ const brute_force = (skill_names, armor_filter, weapon_slots) => {
     const decorated_weapon = data[1];
     const parts = data[2];
 
+    const total_combinations =
+    parts["helmet"].length *
+    parts["plate"].length *
+    parts["gauntlet"].length *
+    parts["waist"].length *
+    parts["legging"].length *
+    Math.max(1, decorated_weapon.length);
+
+    console.log("Total combinations:", total_combinations.toLocaleString("en-US"));
+
     const is_gear_satisfy_requirement = (gear, required_skills) => {
         const temp = {};
         required_skills.map(required_skill => {
@@ -196,6 +206,16 @@ const optimized_brute_force = (skill_names, armor_filter, weapon_slots) => {
     const required_skills = data[0];
     const decorated_weapon = data[1];
     const parts = data[2];
+
+    const total_combinations =
+    parts["helmet"].length *
+    parts["plate"].length *
+    parts["gauntlet"].length *
+    parts["waist"].length *
+    parts["legging"].length *
+    Math.max(1, decorated_weapon.length);
+
+    console.log("Total combinations:", total_combinations.toLocaleString("en-US"));
 
     const get_skill_points_so_far = (prev, armor, required_skills) => {
         const result = {};
@@ -430,6 +450,16 @@ const torso_up_flow = (skill_names, armor_filter, weapon_slots) => {
     const decorated_weapon = data[1];
     const parts = data[2];
 
+    const total_combinations =
+    parts["helmet"].length *
+    parts["plate"].length *
+    parts["gauntlet"].length *
+    parts["waist"].length *
+    parts["legging"].length *
+    Math.max(1, decorated_weapon.length);
+
+    console.log("Total combinations:", total_combinations.toLocaleString("en-US"));
+
     const get_skill_points_so_far = (prev, armor, required_skills, multiplier) => {
         const result = {};
         Object.assign(result, prev);
@@ -506,11 +536,12 @@ const torso_up_flow = (skill_names, armor_filter, weapon_slots) => {
 }
 
 //list of skill into mhfu-db/skills.json -> .[n].name
-const skill_names = ["Good Luck", "Gunnery King", "Divine Protection"];
+const skill_names = ["High Grade Earplug", "Sharpness +1", "Reckless Abandon+2"];
 //hunter-type B = Blademaster
 //hunter-type BG = Blademaster & Gunner ( usually special armor )
 //hunter-type G = Gunner
-const filter = (armor) => armor.filter(a => (a["hunter-type"] == "B" || a["hunter-type"] == "BG")).filter(a => a["rare"] <= 10);
+const filter = (armor) => armor.filter(a => (a["hunter-type"] == "B" || a["hunter-type"] == "BG")).filter(a => a["rare"] <= 10).filter(a => a["rare"] >= 5);
+
 const weapon_slots = 0;
 
 console.log("______________________________________");
