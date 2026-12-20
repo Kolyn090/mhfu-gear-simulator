@@ -491,6 +491,93 @@ const torso_up_flow = (skill_names, armor_filter, weapon_slots) => {
 
     console.log("Total combinations:", total_combinations.toLocaleString("en-US"));
 
+    const get_points = (armor, name) =>
+        armor["skill-points"]
+            .filter(sp => sp["name"] === name)
+            .reduce((sum, sp) => sum + sp["points"], 0);
+
+    const search_order = [
+        "helmet",
+        "gauntlet",
+        "waist",
+        "legging"
+    ];
+
+    const requirements = required_skills.map(skill => ({
+        name: skill["skill-point"],
+        direction: skill["points"] > 0 ? 1 : -1,
+        target: Math.abs(skill["points"])
+    }));
+
+    const get_max_points = (armors, skill) =>
+        armors.length === 0 ? 0 : Math.max(
+            ...armors.map(armor =>
+                get_points(armor, skill.name) * skill.direction
+            )
+        );
+
+    const max_points = {};
+
+    for (const part of [...search_order, "plate"]) {
+        max_points[part] = requirements.map(skill =>
+            get_max_points(parts[part], skill)
+        );
+    }
+
+    max_points["weapon"] = requirements.map(skill =>
+        get_max_points(decorated_weapon, skill)
+    );
+
+    const max_torso_inc = {};
+
+    for (const part of search_order) {
+        max_torso_inc[part] = Math.max(
+            0,
+            ...parts[part].map(count_torso_inc)
+        );
+    }
+
+    const can_reach_requirements = (
+        so_far,
+        torso_inc,
+        next_part_index
+    ) => {
+        const remaining_parts = search_order.slice(next_part_index);
+
+        const min_multiplier = 1 + torso_inc;
+
+        const max_multiplier = min_multiplier +
+            remaining_parts.reduce(
+                (sum, part) => sum + max_torso_inc[part],
+                0
+            );
+
+        return requirements.every((skill, i) => {
+            const current =
+                (so_far[skill.name] ?? 0) * skill.direction;
+
+            const remaining = remaining_parts.reduce(
+                (sum, part) => sum + max_points[part][i],
+                0
+            );
+
+            const plate_points = max_points["plate"][i];
+
+            const best_plate = Math.max(
+                plate_points * min_multiplier,
+                plate_points * max_multiplier
+            );
+
+            const upper_bound =
+                current +
+                remaining +
+                best_plate +
+                max_points["weapon"][i];
+
+            return upper_bound >= skill.target;
+        });
+    };
+
     const get_skill_points_so_far = (prev, armor, required_skills, multiplier) => {
         const result = {};
         Object.assign(result, prev);
@@ -531,15 +618,23 @@ const torso_up_flow = (skill_names, armor_filter, weapon_slots) => {
     for (helmet of parts["helmet"]) {
         const so_far0 = get_skill_points_so_far({}, helmet, required_skills, 1);
         const torso_inc0 = count_torso_inc(helmet);
+        if (!can_reach_requirements(so_far0, torso_inc0, 1))
+            continue;
         for (gauntlet of parts["gauntlet"]) {
             const so_far1 = get_skill_points_so_far(so_far0, gauntlet, required_skills, 1);
             const torso_inc1 = torso_inc0 + count_torso_inc(gauntlet);
+            if (!can_reach_requirements(so_far1, torso_inc1, 2))
+                continue;
             for (waist of parts["waist"]) {
                 const so_far2 = get_skill_points_so_far(so_far1, waist, required_skills, 1);
                 const torso_inc2 = torso_inc1 + count_torso_inc(waist);
+                if (!can_reach_requirements(so_far2, torso_inc2, 2))
+                    continue;
                 for (legging of parts["legging"]) {
                     const so_far3 = get_skill_points_so_far(so_far2, legging, required_skills, 1);
                     const torso_inc3 = torso_inc2 + count_torso_inc(legging);
+                    if (!can_reach_requirements(so_far3, torso_inc3, 4))
+                        continue;
                     for (plate of parts["plate"]) {
                         const torso_multiplier = 1 + torso_inc3;
                         const so_far4 = get_skill_points_so_far(so_far3, plate, required_skills, torso_multiplier);
@@ -567,14 +662,14 @@ const torso_up_flow = (skill_names, armor_filter, weapon_slots) => {
 }
 
 //list of skill into mhfu-db/skills.json -> .[n].name
-const skill_names = ["High Grade Earplug", "Sharpness +1", "Reckless Abandon+2"];
+const skill_names = ["Earplug", "Sharpness +1", "Reckless Abandon+2", "Sharp Sword"];
 //hunter-type B = Blademaster
 //hunter-type BG = Blademaster & Gunner ( usually special armor )
 //hunter-type G = Gunner
-const filter = (armor) => armor.filter(a => (a["hunter-type"] == "B" || a["hunter-type"] == "BG")).filter(a => a["rare"] <= 10).filter(a => a["rare"] >= 5);
+const filter = (armor) => armor.filter(a => (a["hunter-type"] == "B" || a["hunter-type"] == "BG")).filter(a => a["rare"] <= 10).filter(a => a["rare"] >= 9);
 
-const weapon_slots = 0;
-
+const weapon_slots = 2;
+ 
 console.log("______________________________________");
 
 //console.log("Starting brute force search...");
